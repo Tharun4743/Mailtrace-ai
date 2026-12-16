@@ -125,7 +125,7 @@ flowchart TD
 
 ## 🔒 License
 
-Governed by [LICENSE.md](LICENSE.md). Copyright (c) 2024–2026 Tharunkumar K. All Rights Reserved.
+Governed by [LICENSE.md](LICENSE.md). Copyright (c) Tharunkumar K. All Rights Reserved.
 
 <!--
 SEO & Recruiter Metadata:
