@@ -26,6 +26,49 @@ graph TD
 
 ---
 
+## Existing Solutions & Critical Gaps
+
+- **Opaque Black-Box Scoring**: Many legacy spam gateways and cloud email filters issue binary allow/block verdicts without exposing which header, authentication, or content signals drove the decision.
+- **Fragmented Forensics**: Analysts often switch between separate tools for SPF/DKIM/DMARC DNS lookups, GeoIP/ASN attribution, URL inspection, and attachment triage, slowing incident response.
+- **Weak Chain-of-Custody**: Standard inbox filters rarely compute canonical cryptographic hashes over captured messages or export structured, audit-ready forensic dossiers.
+
+---
+
+## Proposed Solution
+
+**Mailtrace AI** unifies automated mailbox ingestion, multi-layer threat scoring, cryptographic email authentication, and forensic reporting into a single SOC-ready platform:
+
+- **Explainable 5-Layer Risk Engine**: Combines a `scikit-learn` TF-IDF + Logistic Regression classifier with five weighted deterministic layers (Sender Reputation & Brand Lookalikes, SPF/DKIM/DMARC Auth, Content NLP & Phishing Intent, Deceptive/Raw-IP URLs, and Dangerous Attachments) to produce a transparent `0–100` score (`SAFE`, `SUSPICIOUS`, `HIGH_RISK`).
+- **Automated Ingestion & Real-Time Triage**: Polls Google Workspace (`google-auth`) and Microsoft 365 (`msal`) mailboxes in the background, supports direct `.eml` uploads, and streams live alerts over `/api/v1/ws` to the React 19 SOC dashboard.
+- **Tamper-Evident Forensics**: Computes canonical SHA-256 evidence digests and exports structured forensic PDF dossiers via `ReportLab`.
+
+---
+
+## Technical Approach & System Architecture
+
+Mailtrace AI separates ingestion, multi-layer analysis, and presentation across a FastAPI backend, PostgreSQL persistence, and a React 19 + TypeScript frontend:
+
+```mermaid
+flowchart TD
+    Ingest["OAuth Mailboxes (Google / Microsoft 365) & .eml Upload"] --> Parser["Background Mailbox Monitor & MIME Parser"]
+    Parser --> API["FastAPI + Uvicorn Backend"]
+    API --> Risk["5-Layer Risk Engine & TF-IDF / LogReg Classifier"]
+    API --> Auth["SPF / DKIM / DMARC (dnspython) & GeoIP Attribution"]
+    API --> Custody["SHA-256 Evidence Hashing & ReportLab PDF Export"]
+    API --> DB[("PostgreSQL + SQLAlchemy 2.0")]
+    API <-->|"REST API & /api/v1/ws"| UI["React 19 + Tailwind + Recharts SOC Dashboard"]
+```
+
+---
+
+## Impact
+
+- **Faster SOC Triage**: Consolidates header authentication, NLP phishing intent, URL/attachment analysis, and GeoIP attribution into one `0–100` explainable verdict.
+- **Audit-Ready Evidence**: Canonical SHA-256 hashing and `ReportLab` PDF dossiers preserve chain-of-custody for security reviews and incident documentation.
+- **Continuous Protection**: Background OAuth mailbox polling paired with WebSocket alerting surfaces high-risk emails as they arrive without manual `.eml` exports.
+
+---
+
 ## ✨ Key Features
 
 - **5-Layer Deterministic Risk Scoring & ML Classifier**: Combines a `scikit-learn` TF-IDF (`ngram_range=(1, 2)`) + Logistic Regression classifier with five weighted scoring layers—Sender Reputation & Brand Lookalikes (20), SPF/DKIM/DMARC Auth (15), Content NLP & Phishing Intent (25), Deceptive/Raw-IP URLs (20), and Dangerous Attachments (20)—to produce an explainable `0–100` risk score (`SAFE`, `SUSPICIOUS`, `HIGH_RISK`).
